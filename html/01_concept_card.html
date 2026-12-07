@@ -45,12 +45,12 @@
     position: relative;
     overflow: hidden;
   }
-  /* 頂部標題列：左側文字 + 右側純圖片角色 */
+  /* 頂部標題列：右側預留空間給放大的小熊 */
   .hero-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 20px;
+    padding-right: 210px;
   }
   .hero-title .en-pill {
     display: inline-block;
@@ -78,13 +78,17 @@
     padding: 0 8px;
     border-radius: 4px;
   }
-  /* 右上角純角色 PNG（無外框、無文字） */
+  /* ★ 右上角放大並往下延伸的純角色 PNG ★ */
   .mascot-img {
-    width: 132px;
-    height: 132px;
+    position: absolute;
+    top: 16px;
+    right: 48px;
+    width: 205px;
+    height: 205px;
     object-fit: contain;
     display: block;
-    flex-shrink: 0;
+    z-index: 5; /* 讓熊稍微浮在卡片右上角之上，產生立體破格感 */
+    pointer-events: none;
   }
   /* 資料夾頁籤卡片結構 */
   .card-wrap {
@@ -123,14 +127,14 @@
     box-shadow: 6px 6px 0 var(--coffee);
     z-index: 1;
   }
-  /* 一句話定義 */
+  /* 一句話定義：右側留一點安全內距，避免文字被延伸下來的小熊擋到 */
   .def-text {
     font-size: 21.5px;
     font-weight: 700;
     line-height: 1.5;
     color: var(--coffee);
     background: var(--matcha-soft);
-    padding: 14px 20px;
+    padding: 14px 135px 14px 20px;
     border-radius: 15px;
     border: 2.5px dashed var(--matcha);
   }
@@ -212,15 +216,15 @@
 </head>
 <body>
   <div class="canvas">
-    <!-- 頂部標題 + 純圖片 Bayes Bear -->
+    <!-- 放大並往下延伸的 Bayes Bear -->
+    <img class="mascot-img" src="../assets/bayes_bear_01.png" alt="Bayes Bear">
+
+    <!-- 頂部標題 -->
     <div class="hero-header">
       <div class="hero-title">
         <span class="en-pill">Bayesian Optimization</span>
         <h1>什麼是<span class="u">貝氏最佳化</span>？</h1>
       </div>
-
-      <!-- 這裡換成你的第一張小熊去背 PNG（可依實際資料夾名稱修改 src 路徑） -->
-      <img class="mascot-img" src="../assets/bayes_bear_01.png" alt="Bayes Bear">
     </div>
 
     <!-- 區塊 1：一句話定義 -->
@@ -248,26 +252,19 @@
           <!-- 內嵌 SVG：黑盒函數示意圖 -->
           <div class="svg-box">
             <svg width="305" height="152" viewBox="0 0 310 165">
-              <!-- 輸入 x -->
               <rect x="10" y="60" width="56" height="38" rx="10" fill="#E6EFE7" stroke="#2C2520" stroke-width="2.5"/>
               <text x="38" y="84" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="16" fill="#2C2520">參數 x</text>
-              <!-- 箭頭 1 -->
               <line x1="66" y1="79" x2="94" y2="79" stroke="#2C2520" stroke-width="3"/>
               <polygon points="94,73 104,79 94,85" fill="#2C2520"/>
-              <!-- Black Box 主體 -->
               <rect x="106" y="26" width="98" height="102" rx="16" fill="#2C2520" stroke="#2C2520" stroke-width="3"/>
-              <!-- 內部未知波浪曲線 -->
               <path d="M120,90 Q138,44 155,82 T190,57" fill="none" stroke="#F3DFB6" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="5,4"/>
               <text x="155" y="117" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#FFFDF9">f(x) = ???</text>
               <circle cx="184" cy="44" r="11" fill="#D4824A" stroke="#FFFDF9" stroke-width="2"/>
               <text x="184" y="49" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#FFFDF9">?</text>
-              <!-- 箭頭 2 -->
               <line x1="204" y1="79" x2="232" y2="79" stroke="#2C2520" stroke-width="3"/>
               <polygon points="232,73 242,79 232,85" fill="#2C2520"/>
-              <!-- 輸出 y -->
               <rect x="244" y="60" width="56" height="38" rx="10" fill="#FBECE1" stroke="#2C2520" stroke-width="2.5"/>
               <text x="272" y="84" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="16" fill="#2C2520">結果 y</text>
-              <!-- 底部耗時標籤 -->
               <text x="155" y="154" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="13.5" fill="#B85D28">⏱ 每次測試都要花好幾小時！</text>
             </svg>
             <div class="svg-caption">▲ 黑盒函數</div>
@@ -281,27 +278,20 @@
       <div class="folder-tab apricot">✦ 經典應用場景</div>
       <div class="card">
         <div class="app-grid">
-          <!-- 內嵌 SVG：機器學習超參數調校圖 -->
           <div class="svg-box">
             <svg width="305" height="172" viewBox="0 0 310 198">
-              <!-- 調參控制面板外框 -->
               <rect x="14" y="8" width="282" height="114" rx="14" fill="#FFFDF9" stroke="#2C2520" stroke-width="2.5"/>
-              <!-- 滑桿 1: Learning Rate -->
               <text x="28" y="36" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">Learning Rate</text>
               <line x1="145" y1="31" x2="276" y2="31" stroke="#E6EFE7" stroke-width="8" stroke-linecap="round"/>
               <circle cx="195" cy="31" r="9" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
-              <!-- 滑桿 2: Layer Depth -->
               <text x="28" y="70" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">Layer Depth</text>
               <line x1="145" y1="65" x2="276" y2="65" stroke="#FBECE1" stroke-width="8" stroke-linecap="round"/>
               <circle cx="242" cy="65" r="9" fill="#D4824A" stroke="#2C2520" stroke-width="2.5"/>
-              <!-- 滑桿 3: Batch Size -->
               <text x="28" y="104" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">Batch Size</text>
               <line x1="145" y1="99" x2="276" y2="99" stroke="#F3DFB6" stroke-width="8" stroke-linecap="round"/>
               <circle cx="172" cy="99" r="9" fill="#C98A3E" stroke="#2C2520" stroke-width="2.5"/>
-              <!-- 向下箭頭 -->
               <path d="M155,128 L155,144" stroke="#2C2520" stroke-width="3"/>
               <polygon points="149,142 161,142 155,151" fill="#2C2520"/>
-              <!-- 模型準確率徽章 -->
               <rect x="45" y="154" width="220" height="36" rx="18" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
               <text x="155" y="177" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="15" fill="#2C2520">🎯 模型準確率 98.4% MAX!</text>
             </svg>

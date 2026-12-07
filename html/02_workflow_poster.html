@@ -29,7 +29,7 @@
     font-family: var(--body);
     color: var(--ink);
   }
-  /* 3:4 教學海報畫布：1080x1440，使用 flex-start 消除標題與卡片間的大塊空白 */
+  /* 3:4 教學海報畫布：1080x1440 */
   .canvas {
     width: 1080px;
     height: 1440px;
@@ -38,20 +38,23 @@
       linear-gradient(to right, var(--grid-line) 1.5px, transparent 1.5px),
       linear-gradient(to bottom, var(--grid-line) 1.5px, transparent 1.5px);
     background-size: 32px 32px;
-    padding: 36px 56px 40px;
+    padding: 32px 56px 36px;
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 24px;
+    justify-content: space-between;
     position: relative;
     overflow: hidden;
   }
-  /* 頂部標題列：左側標題 + 右側純圖片角色 */
+  /* 頂部標題列：釋放更多垂直空間給右側大型貝貝熊 */
   .hero-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 20px;
+    gap: 24px;
+    min-height: 250px;
+  }
+  .hero-title {
+    flex: 1;
   }
   .hero-title .en-pill {
     display: inline-block;
@@ -60,10 +63,10 @@
     font-size: 16.5px;
     color: #fff;
     background: var(--matcha);
-    padding: 4px 18px;
+    padding: 5px 18px;
     border-radius: 999px;
     border: 2.5px solid var(--coffee);
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     letter-spacing: 0.5px;
     box-shadow: 3px 3px 0 var(--coffee);
   }
@@ -71,9 +74,9 @@
     font-family: var(--round);
     font-weight: 800;
     color: var(--coffee);
-    font-size: 48px;
-    line-height: 1.2;
-    margin-bottom: 6px;
+    font-size: 50px;
+    line-height: 1.22;
+    margin-bottom: 12px;
   }
   .hero-title h1 .u {
     background: linear-gradient(transparent 56%, var(--apricot) 56%);
@@ -81,43 +84,43 @@
     border-radius: 4px;
   }
   .subtitle {
-    font-size: 19px;
+    font-size: 19.5px;
     font-weight: 700;
+    line-height: 1.5;
     color: #5C524B;
   }
-  /* 右上角純角色 PNG（無外框、無文字） */
+  /* 右上角大型純角色 PNG（吃下減少卡片留白後多出的高度） */
   .mascot-img {
-    width: 136px;
-    height: 136px;
+    width: 265px;
+    height: 265px;
     object-fit: contain;
     display: block;
     flex-shrink: 0;
+    margin-bottom: -10px;
+    z-index: 5;
   }
-  /* 四步驟卡片列表：均分剩餘高度，上下留白完美平衡 */
+  /* 四步驟卡片列表：緊湊自然高度，消除卡片上下多餘空白 */
   .steps-container {
-    flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 20px;
+    gap: 30px;
   }
   .step-card {
     background: var(--card-bg);
     border: 3.5px solid var(--coffee);
     border-radius: 22px;
-    padding: 22px 28px;
+    padding: 42px 26px;
     box-shadow: 6px 6px 0 var(--coffee);
     display: grid;
     grid-template-columns: 1.25fr 0.85fr;
-    gap: 22px;
+    gap: 20px;
     align-items: center;
     position: relative;
-    flex: 1;
   }
   .step-left {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 8px;
   }
   .step-header {
     display: flex;
@@ -128,11 +131,11 @@
   .step-badge {
     font-family: var(--round);
     font-weight: 800;
-    font-size: 17px;
+    font-size: 16.5px;
     color: #fff;
     background: var(--caramel);
-    padding: 4px 14px;
-    border-radius: 12px;
+    padding: 3px 14px;
+    border-radius: 11px;
     border: 2.5px solid var(--coffee);
   }
   .step-badge.matcha { background: var(--matcha); }
@@ -141,33 +144,33 @@
   .step-title {
     font-family: var(--round);
     font-weight: 800;
-    font-size: 24px;
+    font-size: 23.5px;
     color: var(--coffee);
     display: flex;
     align-items: baseline;
     gap: 8px;
   }
   .step-title .en-sub {
-    font-size: 17.5px;
+    font-size: 17px;
     font-weight: 700;
     color: var(--matcha);
   }
   .step-desc {
-    font-size: 18.5px;
-    line-height: 1.58;
+    font-size: 18px;
+    line-height: 1.52;
     color: var(--ink);
   }
   .step-desc b { color: var(--coffee); }
   .pill-group {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     margin-top: 2px;
   }
   .mini-pill {
-    font-size: 14.5px;
+    font-size: 14px;
     font-weight: 700;
-    padding: 5px 14px;
+    padding: 4px 13px;
     border-radius: 8px;
     border: 2px solid var(--coffee);
     background: var(--bg-canvas);
@@ -175,12 +178,12 @@
   }
   .mini-pill.caramel { background: var(--caramel-soft); }
   .mini-pill.matcha { background: var(--matcha-soft); }
-  /* 右側插圖框 */
+  /* 右側插圖框：緊湊高度 */
   .svg-panel {
     background: var(--bg-canvas);
     border: 2.5px solid var(--coffee);
     border-radius: 16px;
-    padding: 10px 12px;
+    padding: 8px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -190,7 +193,7 @@
 </head>
 <body>
   <div class="canvas">
-    <!-- 主標題 + 純圖片 Bayes Bear -->
+    <!-- 主標題 + 大尺寸純圖片 Bayes Bear -->
     <div class="hero-header">
       <div class="hero-title">
         <span class="en-pill">Bayesian Optimization Workflow</span>
@@ -198,7 +201,7 @@
         <p class="subtitle">結合「機率代理模型」與「採集函數」雙引擎，用最少實驗次數逼近最佳解</p>
       </div>
 
-      <!-- 這裡換成你的第二張小熊去背 PNG -->
+      <!-- 放大至 265x265 的第二張小熊去背 PNG -->
       <img class="mascot-img" src="../assets/bayes_bear_02.png" alt="Bayes Bear">
     </div>
 
@@ -217,7 +220,7 @@
           </div>
         </div>
         <div class="svg-panel">
-          <svg width="290" height="152" viewBox="0 0 290 145">
+          <svg width="280" height="138" viewBox="0 0 290 145">
             <line x1="28" y1="118" x2="268" y2="118" stroke="#2C2520" stroke-width="2.5" stroke-linecap="round"/>
             <line x1="28" y1="20" x2="28" y2="118" stroke="#2C2520" stroke-width="2.5" stroke-linecap="round"/>
             <path d="M35,92 Q90,32 145,78 T255,42" fill="none" stroke="#2C2520" stroke-width="2" stroke-dasharray="4,4" opacity="0.3"/>
@@ -249,7 +252,7 @@
           </div>
         </div>
         <div class="svg-panel">
-          <svg width="290" height="152" viewBox="0 0 290 145">
+          <svg width="280" height="138" viewBox="0 0 290 145">
             <line x1="28" y1="118" x2="268" y2="118" stroke="#2C2520" stroke-width="2.5"/>
             <line x1="28" y1="20" x2="28" y2="118" stroke="#2C2520" stroke-width="2.5"/>
             <path d="M35,50 Q65,68 65,68 Q108,35 150,76 Q192,22 235,52 Q252,32 262,28 L262,88 Q252,72 235,52 Q192,102 150,76 Q108,108 65,68 Q48,95 35,98 Z" fill="rgba(91, 122, 94, 0.28)"/>
@@ -278,7 +281,7 @@
           </div>
         </div>
         <div class="svg-panel">
-          <svg width="290" height="152" viewBox="0 0 290 145">
+          <svg width="280" height="138" viewBox="0 0 290 145">
             <line x1="28" y1="115" x2="268" y2="115" stroke="#2C2520" stroke-width="2.5"/>
             <path d="M35,112 Q85,110 108,72 Q130,110 155,112 Q180,108 196,42 Q215,108 260,112" fill="rgba(212, 130, 74, 0.25)" stroke="#D4824A" stroke-width="3"/>
             <line x1="196" y1="24" x2="196" y2="115" stroke="#2C2520" stroke-width="2" stroke-dasharray="4,3"/>
@@ -305,7 +308,7 @@
           </div>
         </div>
         <div class="svg-panel">
-          <svg width="290" height="152" viewBox="0 0 290 145">
+          <svg width="280" height="138" viewBox="0 0 290 145">
             <rect x="20" y="22" width="106" height="40" rx="12" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
             <text x="73" y="47" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">計算 f(x₄)</text>
             

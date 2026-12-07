@@ -29,40 +29,47 @@
     font-family: var(--body);
     color: var(--ink);
   }
-  /* 16:9 橫式封面畫布：嚴格鎖定 1920x1080 */
+  /* 16:9 橫式封面畫布：等比例收斂為 1600x900，解決卡片過寬與上下留白過多 */
   .canvas {
-    width: 1920px;
-    height: 1080px;
+    width: 1600px;
+    height: 900px;
     background-color: var(--bg-canvas);
     background-image: 
       linear-gradient(to right, var(--grid-line) 1.5px, transparent 1.5px),
       linear-gradient(to bottom, var(--grid-line) 1.5px, transparent 1.5px);
-    background-size: 36px 36px;
-    padding: 36px 60px 44px;
+    background-size: 32px 32px;
+    padding: 32px 52px 36px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 22px;
     position: relative;
     overflow: hidden;
   }
-  /* 頂部標題與選型建議、純圖片角色橫列 */
+  /* 頂部區塊：左側（標籤＋標題＋選型建議）＋ 右側大型純圖片角色 */
   .top-bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 28px;
   }
+  .title-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
   .title-area .en-pill {
     display: inline-block;
     font-family: var(--round);
     font-weight: 800;
-    font-size: 18px;
+    font-size: 16px;
     color: #fff;
     background: var(--matcha);
-    padding: 5px 18px;
+    padding: 4px 16px;
     border-radius: 999px;
-    border: 3px solid var(--coffee);
-    margin-bottom: 10px;
+    border: 2.5px solid var(--coffee);
+    margin-bottom: 8px;
     letter-spacing: 0.5px;
     box-shadow: 3px 3px 0 var(--coffee);
   }
@@ -70,67 +77,72 @@
     font-family: var(--round);
     font-weight: 800;
     color: var(--coffee);
-    font-size: 54px;
+    font-size: 48px;
     line-height: 1.18;
+    margin-bottom: 12px;
   }
   .title-area h1 .u {
     background: linear-gradient(transparent 56%, var(--apricot) 56%);
-    padding: 0 10px;
+    padding: 0 8px;
     border-radius: 6px;
   }
-  /* 右側組合：選型總結卡片 + 純圖片角色 */
-  .right-header-group {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    flex-shrink: 0;
-  }
+  /* 核心選型建議（緊貼標題下方） */
   .takeaway-pill {
     background: var(--coffee);
     color: var(--bg-canvas);
-    border-radius: 20px;
-    padding: 18px 28px;
-    border: 3.5px solid var(--coffee);
-    box-shadow: 6px 6px 0 var(--caramel);
-    max-width: 620px;
+    border-radius: 16px;
+    padding: 11px 20px;
+    border: 3px solid var(--coffee);
+    box-shadow: 5px 5px 0 var(--caramel);
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
   }
   .takeaway-pill .tag {
     font-family: var(--round);
-    font-size: 16.5px;
+    font-size: 15.5px;
     font-weight: 800;
-    color: var(--apricot);
-    margin-bottom: 4px;
+    color: var(--coffee);
+    background: var(--apricot);
+    padding: 3px 12px;
+    border-radius: 8px;
+    flex-shrink: 0;
   }
   .takeaway-pill p {
-    font-size: 19.5px;
-    line-height: 1.48;
+    font-size: 18.5px;
+    line-height: 1.4;
     font-weight: 500;
   }
   .takeaway-pill b {
     color: #A3D9A5;
     font-weight: 800;
   }
-  /* 右上角純角色 PNG（無外框、無文字，與 01、02 統一） */
+  /* 右上角大型純角色 PNG */
   .mascot-img {
-    width: 146px;
-    height: 146px;
+    width: 265px;
+    height: 265px;
     object-fit: contain;
     display: block;
     flex-shrink: 0;
+    margin-bottom: -10px;
+    z-index: 5;
   }
-  /* 三欄對決卡片區 */
+  /* 三欄對決卡片區：自動填滿剩餘高度，卡片寬高比例更緊湊 */
   .cards-grid {
+    flex: 1;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
+    gap: 36px;
+    padding: 0 0px;
     align-items: stretch;
+    max-width: 1480px; margin: 0 auto;
   }
   .method-card {
     background: var(--card-bg);
-    border: 4px solid var(--coffee);
-    border-radius: 26px;
-    padding: 26px 28px 24px;
-    box-shadow: 8px 8px 0 var(--coffee);
+    border: 3.5px solid var(--coffee);
+    border-radius: 24px;
+    padding: 20px 22px 20px;
+    box-shadow: 7px 7px 0 var(--coffee);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -139,21 +151,21 @@
   /* 貝氏最佳化專屬強調卡片 */
   .method-card.featured {
     background: #FFFDF7;
-    border: 4.5px solid var(--coffee);
-    box-shadow: 10px 10px 0 var(--caramel);
-    transform: translateY(-4px);
+    border: 4px solid var(--coffee);
+    box-shadow: 9px 9px 0 var(--caramel);
+    transform: translateY(-3px);
   }
   .card-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 6px;
   }
   .method-no {
     font-family: var(--round);
     font-weight: 800;
-    font-size: 16.5px;
-    padding: 4px 15px;
+    font-size: 15.5px;
+    padding: 3px 13px;
     border-radius: 999px;
     border: 2.5px solid var(--coffee);
     background: var(--bg-canvas);
@@ -166,26 +178,26 @@
   .badge-rec {
     font-family: var(--round);
     font-weight: 800;
-    font-size: 15.5px;
+    font-size: 14.5px;
     background: var(--apricot);
     color: var(--coffee);
-    padding: 4px 14px;
+    padding: 3px 12px;
     border-radius: 999px;
     border: 2.5px solid var(--coffee);
   }
   .method-card h2 {
     font-family: var(--round);
     font-weight: 800;
-    font-size: 32px;
+    font-size: 28px;
     color: var(--coffee);
     margin-bottom: 2px;
   }
   .method-en {
     font-family: var(--round);
     font-weight: 700;
-    font-size: 17px;
+    font-size: 15.5px;
     color: var(--matcha);
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .method-card.featured .method-en {
     color: var(--caramel);
@@ -193,29 +205,29 @@
   /* SVG 搜尋軌跡畫框 */
   .svg-stage {
     background: var(--bg-canvas);
-    border: 3px solid var(--coffee);
-    border-radius: 18px;
-    padding: 12px;
+    border: 2.5px solid var(--coffee);
+    border-radius: 16px;
+    padding: 8px 10px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     width: 100%;
   }
   .svg-stage svg {
     width: 100%;
     height: auto;
-    max-height: 185px;
+    max-height: 152px;
   }
   .method-card.featured .svg-stage {
     background: var(--caramel-soft);
   }
   .svg-cap {
     font-family: var(--round);
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 800;
     color: var(--coffee);
-    margin-top: 6px;
+    margin-top: 4px;
     text-align: center;
   }
   /* 優缺點與適用場景標籤 */
@@ -223,12 +235,12 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    font-size: 19px;
-    line-height: 1.48;
+    gap: 7px;
+    font-size: 17px;
+    line-height: 1.44;
   }
   .info-list li {
-    padding-left: 24px;
+    padding-left: 22px;
     position: relative;
   }
   .info-list li::before {
@@ -243,12 +255,12 @@
   }
   .info-list b { color: var(--coffee); }
   .scene-box {
-    margin-top: 16px;
+    margin-top: 12px;
     background: var(--matcha-soft);
     border: 2.5px solid var(--coffee);
-    border-radius: 14px;
-    padding: 11px 15px;
-    font-size: 17.5px;
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--coffee);
   }
@@ -259,22 +271,19 @@
 </head>
 <body>
   <div class="canvas">
-    <!-- 頂部標題 + 選型建議 + 純圖片 Bayes Bear -->
+    <!-- 頂部：左側（標籤＋標題＋核心選型建議）＋ 右側大型 Bayes Bear -->
     <div class="top-bar">
       <div class="title-area">
         <span class="en-pill">Hyperparameter Tuning Benchmark</span>
         <h1>為什麼選擇<span class="u">貝氏最佳化</span>？三大調參法對決</h1>
-      </div>
-
-      <div class="right-header-group">
+        
         <div class="takeaway-pill">
-          <div class="tag">核心選型建議</div>
-          <p>單次訓練便宜用 Random Search；若每次訓練都要燒掉幾小時 GPU，請用 <b>貝氏最佳化</b> 把算力花在刀口上！</p>
+          <span class="tag">核心選型建議</span>
+          <p>單次訓練便宜用隨機搜尋；若每次訓練都要燒掉幾小時 GPU，請用 <b>貝氏最佳化</b> 把算力花在刀口上！</p>
         </div>
-
-        <!-- 這裡換成你的第三張小熊去背 PNG（無外框、無文字） -->
-        <img class="mascot-img" src="../assets/bayes_bear_03.png" alt="Bayes Bear">
       </div>
+
+      <img class="mascot-img" src="../assets/bayes_bear_03.png" alt="Bayes Bear">
     </div>
 
     <!-- 三欄對決卡片 -->
