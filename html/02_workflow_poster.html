@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>貝氏最佳化（Bayesian Optimization）運作四步驟</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-canvas: #F5F3EE;
+    --grid-line: rgba(44, 37, 32, 0.06);
+    --card-bg: #FFFDF9;
+    --coffee: #2C2520;
+    --matcha: #5B7A5E;
+    --matcha-soft: #E6EFE7;
+    --caramel: #D4824A;
+    --caramel-soft: #FBECE1;
+    --apricot: #F3DFB6;
+    --ink: #473E38;
+    --round: "M PLUS Rounded 1c", "Noto Sans TC", sans-serif;
+    --body: "Noto Sans TC", "M PLUS Rounded 1c", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #1a1614;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: var(--body);
+    color: var(--ink);
+  }
+  /* 3:4 教學海報畫布：1080x1440，使用 flex-start 消除標題與卡片間的大塊空白 */
+  .canvas {
+    width: 1080px;
+    height: 1440px;
+    background-color: var(--bg-canvas);
+    background-image: 
+      linear-gradient(to right, var(--grid-line) 1.5px, transparent 1.5px),
+      linear-gradient(to bottom, var(--grid-line) 1.5px, transparent 1.5px);
+    background-size: 32px 32px;
+    padding: 36px 56px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  /* 頂部標題列：左側標題 + 右側純圖片角色 */
+  .hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  .hero-title .en-pill {
+    display: inline-block;
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 16.5px;
+    color: #fff;
+    background: var(--matcha);
+    padding: 4px 18px;
+    border-radius: 999px;
+    border: 2.5px solid var(--coffee);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    box-shadow: 3px 3px 0 var(--coffee);
+  }
+  .hero-title h1 {
+    font-family: var(--round);
+    font-weight: 800;
+    color: var(--coffee);
+    font-size: 48px;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .hero-title h1 .u {
+    background: linear-gradient(transparent 56%, var(--apricot) 56%);
+    padding: 0 8px;
+    border-radius: 4px;
+  }
+  .subtitle {
+    font-size: 19px;
+    font-weight: 700;
+    color: #5C524B;
+  }
+  /* 右上角純角色 PNG（無外框、無文字） */
+  .mascot-img {
+    width: 136px;
+    height: 136px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+  }
+  /* 四步驟卡片列表：均分剩餘高度，上下留白完美平衡 */
+  .steps-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .step-card {
+    background: var(--card-bg);
+    border: 3.5px solid var(--coffee);
+    border-radius: 22px;
+    padding: 22px 28px;
+    box-shadow: 6px 6px 0 var(--coffee);
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 22px;
+    align-items: center;
+    position: relative;
+    flex: 1;
+  }
+  .step-left {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .step-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .step-badge {
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 17px;
+    color: #fff;
+    background: var(--caramel);
+    padding: 4px 14px;
+    border-radius: 12px;
+    border: 2.5px solid var(--coffee);
+  }
+  .step-badge.matcha { background: var(--matcha); }
+  .step-badge.apricot { background: var(--apricot); color: var(--coffee); }
+  .step-badge.coffee { background: var(--coffee); }
+  .step-title {
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 24px;
+    color: var(--coffee);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .step-title .en-sub {
+    font-size: 17.5px;
+    font-weight: 700;
+    color: var(--matcha);
+  }
+  .step-desc {
+    font-size: 18.5px;
+    line-height: 1.58;
+    color: var(--ink);
+  }
+  .step-desc b { color: var(--coffee); }
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 2px;
+  }
+  .mini-pill {
+    font-size: 14.5px;
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 8px;
+    border: 2px solid var(--coffee);
+    background: var(--bg-canvas);
+    color: var(--coffee);
+  }
+  .mini-pill.caramel { background: var(--caramel-soft); }
+  .mini-pill.matcha { background: var(--matcha-soft); }
+  /* 右側插圖框 */
+  .svg-panel {
+    background: var(--bg-canvas);
+    border: 2.5px solid var(--coffee);
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- 主標題 + 純圖片 Bayes Bear -->
+    <div class="hero-header">
+      <div class="hero-title">
+        <span class="en-pill">Bayesian Optimization Workflow</span>
+        <h1><span class="u">貝氏最佳化</span>運作四步驟</h1>
+        <p class="subtitle">結合「機率代理模型」與「採集函數」雙引擎，用最少實驗次數逼近最佳解</p>
+      </div>
+
+      <!-- 這裡換成你的第二張小熊去背 PNG -->
+      <img class="mascot-img" src="../assets/bayes_bear_02.png" alt="Bayes Bear">
+    </div>
+
+    <div class="steps-container">
+      <!-- STEP 01 -->
+      <div class="step-card">
+        <div class="step-left">
+          <div class="step-header">
+            <span class="step-badge coffee">STEP 01</span>
+            <h2 class="step-title">隨機暖身 <span class="en-sub">Initial Sampling</span></h2>
+          </div>
+          <p class="step-desc">在搜尋空間中先隨機挑選 <b>3～5 組參數</b> 進行實際評估，取得最初步的觀測數據，作為建立模型的起點。</p>
+          <div class="pill-group">
+            <span class="mini-pill">少量隨機抽樣</span>
+            <span class="mini-pill">建立初始資料集</span>
+          </div>
+        </div>
+        <div class="svg-panel">
+          <svg width="290" height="152" viewBox="0 0 290 145">
+            <line x1="28" y1="118" x2="268" y2="118" stroke="#2C2520" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="28" y1="20" x2="28" y2="118" stroke="#2C2520" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M35,92 Q90,32 145,78 T255,42" fill="none" stroke="#2C2520" stroke-width="2" stroke-dasharray="4,4" opacity="0.3"/>
+            <circle cx="65" cy="68" r="8" fill="#D4824A" stroke="#2C2520" stroke-width="2.5"/>
+            <text x="65" y="52" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="13" fill="#2C2520">x₁</text>
+            
+            <circle cx="150" cy="76" r="8" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+            <text x="150" y="60" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="13" fill="#2C2520">x₂</text>
+            
+            <circle cx="235" cy="52" r="8" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
+            <text x="235" y="36" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="13" fill="#2C2520">x₃</text>
+
+            <text x="148" y="137" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="12.5" fill="#5C524B">先測 3 點取得初步地形輪廓</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- STEP 02 -->
+      <div class="step-card">
+        <div class="step-left">
+          <div class="step-header">
+            <span class="step-badge matcha">STEP 02</span>
+            <h2 class="step-title">建立代理模型 <span class="en-sub">Surrogate Model</span></h2>
+          </div>
+          <p class="step-desc">常用<b>高斯過程（Gaussian Process）</b>擬合現有數據，同時預測每個位置的「平均值」與「不確定性區間」。</p>
+          <div class="pill-group">
+            <span class="mini-pill matcha">預測平均值 Mean</span>
+            <span class="mini-pill matcha">變異數 Uncertainty</span>
+          </div>
+        </div>
+        <div class="svg-panel">
+          <svg width="290" height="152" viewBox="0 0 290 145">
+            <line x1="28" y1="118" x2="268" y2="118" stroke="#2C2520" stroke-width="2.5"/>
+            <line x1="28" y1="20" x2="28" y2="118" stroke="#2C2520" stroke-width="2.5"/>
+            <path d="M35,50 Q65,68 65,68 Q108,35 150,76 Q192,22 235,52 Q252,32 262,28 L262,88 Q252,72 235,52 Q192,102 150,76 Q108,108 65,68 Q48,95 35,98 Z" fill="rgba(91, 122, 94, 0.28)"/>
+            <path d="M35,74 Q65,68 108,71 T150,76 T192,62 T235,52 T262,58" fill="none" stroke="#2C2520" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="65" cy="68" r="6.5" fill="#2C2520"/>
+            <circle cx="150" cy="76" r="6.5" fill="#2C2520"/>
+            <circle cx="235" cy="52" r="6.5" fill="#2C2520"/>
+            <line x1="192" y1="36" x2="192" y2="88" stroke="#D4824A" stroke-width="2.2" stroke-dasharray="3,2"/>
+            <text x="192" y="27" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="11.5" fill="#B85D28">未知區間寬</text>
+            <text x="148" y="137" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="12.5" fill="#5C524B">有測過的地方變窄，沒測過的地方變寬</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- STEP 03 -->
+      <div class="step-card">
+        <div class="step-left">
+          <div class="step-header">
+            <span class="step-badge">STEP 03</span>
+            <h2 class="step-title">採集函數決策 <span class="en-sub">Acquisition</span></h2>
+          </div>
+          <p class="step-desc">透過 EI 或 UCB 演算法計算下一個最值得測試的點，在「深挖高分」與「探索盲區」之間取得平衡：</p>
+          <div class="pill-group">
+            <span class="mini-pill caramel">利用 Exploitation</span>
+            <span class="mini-pill caramel">探索 Exploration</span>
+          </div>
+        </div>
+        <div class="svg-panel">
+          <svg width="290" height="152" viewBox="0 0 290 145">
+            <line x1="28" y1="115" x2="268" y2="115" stroke="#2C2520" stroke-width="2.5"/>
+            <path d="M35,112 Q85,110 108,72 Q130,110 155,112 Q180,108 196,42 Q215,108 260,112" fill="rgba(212, 130, 74, 0.25)" stroke="#D4824A" stroke-width="3"/>
+            <line x1="196" y1="24" x2="196" y2="115" stroke="#2C2520" stroke-width="2" stroke-dasharray="4,3"/>
+            <circle cx="196" cy="42" r="7.5" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
+            <rect x="166" y="8" width="60" height="20" rx="6" fill="#D4824A" stroke="#2C2520" stroke-width="2"/>
+            <text x="196" y="22" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="11.5" fill="#FFFFFF">NEXT x₄</text>
+            <text x="104" y="62" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="11.5" fill="#5B7A5E">探索盲區</text>
+            <text x="148" y="136" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="12.5" fill="#5C524B">挑選採集函數波峰作為下一輪候選點</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- STEP 04 -->
+      <div class="step-card">
+        <div class="step-left">
+          <div class="step-header">
+            <span class="step-badge apricot">STEP 04</span>
+            <h2 class="step-title">實際評估並更新 <span class="en-sub">Update Loop</span></h2>
+          </div>
+          <p class="step-desc">將候選點 <b>x₄</b> 丟入真實黑盒函數計算結果，把新數據加入歷史資料庫，回到 <b>Step 02</b> 持續迭代直到收斂。</p>
+          <div class="pill-group">
+            <span class="mini-pill">資料庫動態擴充</span>
+            <span class="mini-pill">逼近全域最佳解</span>
+          </div>
+        </div>
+        <div class="svg-panel">
+          <svg width="290" height="152" viewBox="0 0 290 145">
+            <rect x="20" y="22" width="106" height="40" rx="12" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
+            <text x="73" y="47" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">計算 f(x₄)</text>
+            
+            <line x1="126" y1="42" x2="156" y2="42" stroke="#2C2520" stroke-width="2.5"/>
+            <polygon points="156,37 165,42 156,47" fill="#2C2520"/>
+            
+            <rect x="167" y="22" width="104" height="40" rx="12" fill="#E6EFE7" stroke="#2C2520" stroke-width="2.5"/>
+            <text x="219" y="47" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">資料集 +1</text>
+            
+            <path d="M219,62 L219,94 Q219,104 209,104 L83,104 Q73,104 73,94 L73,72" fill="none" stroke="#D4824A" stroke-width="3" stroke-linecap="round"/>
+            <polygon points="67,74 73,64 79,74" fill="#D4824A"/>
+            <rect x="102" y="90" width="90" height="24" rx="12" fill="#D4824A" stroke="#2C2520" stroke-width="2"/>
+            <text x="147" y="106" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="12" fill="#FFFFFF">回到 STEP 02</text>
+
+            <text x="148" y="136" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="12.5" fill="#5C524B">每輪迭代都讓代理模型越來越精準</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

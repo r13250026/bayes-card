@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>什麼是貝氏最佳化（Bayesian Optimization）</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-canvas: #F5F3EE;
+    --grid-line: rgba(44, 37, 32, 0.06);
+    --card-bg: #FFFDF9;
+    --coffee: #2C2520;
+    --matcha: #5B7A5E;
+    --matcha-soft: #E6EFE7;
+    --caramel: #D4824A;
+    --caramel-soft: #FBECE1;
+    --apricot: #F3DFB6;
+    --ink: #473E38;
+    --round: "M PLUS Rounded 1c", "Noto Sans TC", sans-serif;
+    --body: "Noto Sans TC", "M PLUS Rounded 1c", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #1a1614;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: var(--body);
+    color: var(--ink);
+  }
+  /* 1:1 畫布 */
+  .canvas {
+    width: 1080px;
+    height: 1080px;
+    background-color: var(--bg-canvas);
+    background-image: 
+      linear-gradient(to right, var(--grid-line) 1.5px, transparent 1.5px),
+      linear-gradient(to bottom, var(--grid-line) 1.5px, transparent 1.5px);
+    background-size: 30px 30px;
+    padding: 32px 56px 38px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  /* 頂部標題列：左側文字 + 右側純圖片角色 */
+  .hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+  }
+  .hero-title .en-pill {
+    display: inline-block;
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 16.5px;
+    color: #fff;
+    background: var(--matcha);
+    padding: 4px 18px;
+    border-radius: 999px;
+    border: 2.5px solid var(--coffee);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+    box-shadow: 3px 3px 0 var(--coffee);
+  }
+  .hero-title h1 {
+    font-family: var(--round);
+    font-weight: 800;
+    color: var(--coffee);
+    font-size: 48px;
+    line-height: 1.2;
+  }
+  .hero-title h1 .u {
+    background: linear-gradient(transparent 56%, var(--apricot) 56%);
+    padding: 0 8px;
+    border-radius: 4px;
+  }
+  /* 右上角純角色 PNG（無外框、無文字） */
+  .mascot-img {
+    width: 132px;
+    height: 132px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+  }
+  /* 資料夾頁籤卡片結構 */
+  .card-wrap {
+    position: relative;
+  }
+  .folder-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--matcha);
+    color: #fff;
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 18.5px;
+    padding: 5px 20px;
+    border: 3.5px solid var(--coffee);
+    border-bottom: none;
+    border-radius: 15px 15px 0 0;
+    margin-left: 22px;
+    position: relative;
+    z-index: 2;
+  }
+  .folder-tab.caramel {
+    background: var(--caramel);
+  }
+  .folder-tab.apricot {
+    background: var(--apricot);
+    color: var(--coffee);
+  }
+  .card {
+    position: relative;
+    background: var(--card-bg);
+    border: 3.5px solid var(--coffee);
+    border-radius: 22px;
+    padding: 20px 28px;
+    box-shadow: 6px 6px 0 var(--coffee);
+    z-index: 1;
+  }
+  /* 一句話定義 */
+  .def-text {
+    font-size: 21.5px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--coffee);
+    background: var(--matcha-soft);
+    padding: 14px 20px;
+    border-radius: 15px;
+    border: 2.5px dashed var(--matcha);
+  }
+  /* 中間區塊：左文字 + 右 Black-Box SVG 圖 */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.2fr 0.85fr;
+    gap: 22px;
+    align-items: center;
+  }
+  .sub-lead {
+    font-size: 18.5px;
+    margin-bottom: 10px;
+    color: var(--coffee);
+  }
+  .bullet-list {
+    list-style: none;
+    font-size: 19px;
+    line-height: 1.55;
+  }
+  .bullet-list li {
+    margin-bottom: 8px;
+    padding-left: 24px;
+    position: relative;
+  }
+  .bullet-list li:last-child { margin-bottom: 0; }
+  .bullet-list li::before {
+    content: "◆";
+    position: absolute;
+    left: 0;
+    color: var(--caramel);
+    font-size: 15px;
+    top: 2px;
+  }
+  .bullet-list b { color: var(--coffee); }
+  /* 底部區塊：經典應用場景 */
+  .app-grid {
+    display: grid;
+    grid-template-columns: 0.85fr 1.2fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .app-focus {
+    background: var(--caramel-soft);
+    border: 2.5px solid var(--coffee);
+    border-radius: 16px;
+    padding: 18px 22px;
+  }
+  .app-focus h4 {
+    font-family: var(--round);
+    font-size: 22.5px;
+    font-weight: 800;
+    color: var(--coffee);
+    margin-bottom: 8px;
+  }
+  .app-focus p {
+    font-size: 18.5px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .svg-box {
+    background: var(--bg-canvas);
+    border: 2.5px solid var(--coffee);
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .svg-caption {
+    font-family: var(--round);
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--coffee);
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- 頂部標題 + 純圖片 Bayes Bear -->
+    <div class="hero-header">
+      <div class="hero-title">
+        <span class="en-pill">Bayesian Optimization</span>
+        <h1>什麼是<span class="u">貝氏最佳化</span>？</h1>
+      </div>
+
+      <!-- 這裡換成你的第一張小熊去背 PNG（可依實際資料夾名稱修改 src 路徑） -->
+      <img class="mascot-img" src="../assets/bayes_bear_01.png" alt="Bayes Bear">
+    </div>
+
+    <!-- 區塊 1：一句話定義 -->
+    <div class="card-wrap">
+      <div class="folder-tab">✦ 一句話白話定義</div>
+      <div class="card">
+        <div class="def-text">
+          「不盲目試錯，而是根據過去的實驗結果建立『機率代理模型』，聰明預測下一個最有希望的最佳解。」
+        </div>
+      </div>
+    </div>
+
+    <!-- 區塊 2：為什麼需要它 + 黑盒函數 SVG 圖 -->
+    <div class="card-wrap">
+      <div class="folder-tab caramel">✦ 為什麼需要它？</div>
+      <div class="card">
+        <div class="two-col">
+          <div>
+            <p class="sub-lead">面對沒有公式的<strong>黑盒函數（Black-Box Function）</strong>時：</p>
+            <ul class="bullet-list">
+              <li><b>無法計算梯度：</b>不知道內部數學結構，無法直接用梯度下降法（Gradient Descent）。</li>
+              <li><b>評估成本極高：</b>每測一組參數都要耗費大量時間與算力，無法承受暴力窮舉搜尋。</li>
+            </ul>
+          </div>
+          <!-- 內嵌 SVG：黑盒函數示意圖 -->
+          <div class="svg-box">
+            <svg width="305" height="152" viewBox="0 0 310 165">
+              <!-- 輸入 x -->
+              <rect x="10" y="60" width="56" height="38" rx="10" fill="#E6EFE7" stroke="#2C2520" stroke-width="2.5"/>
+              <text x="38" y="84" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="16" fill="#2C2520">參數 x</text>
+              <!-- 箭頭 1 -->
+              <line x1="66" y1="79" x2="94" y2="79" stroke="#2C2520" stroke-width="3"/>
+              <polygon points="94,73 104,79 94,85" fill="#2C2520"/>
+              <!-- Black Box 主體 -->
+              <rect x="106" y="26" width="98" height="102" rx="16" fill="#2C2520" stroke="#2C2520" stroke-width="3"/>
+              <!-- 內部未知波浪曲線 -->
+              <path d="M120,90 Q138,44 155,82 T190,57" fill="none" stroke="#F3DFB6" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="5,4"/>
+              <text x="155" y="117" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#FFFDF9">f(x) = ???</text>
+              <circle cx="184" cy="44" r="11" fill="#D4824A" stroke="#FFFDF9" stroke-width="2"/>
+              <text x="184" y="49" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#FFFDF9">?</text>
+              <!-- 箭頭 2 -->
+              <line x1="204" y1="79" x2="232" y2="79" stroke="#2C2520" stroke-width="3"/>
+              <polygon points="232,73 242,79 232,85" fill="#2C2520"/>
+              <!-- 輸出 y -->
+              <rect x="244" y="60" width="56" height="38" rx="10" fill="#FBECE1" stroke="#2C2520" stroke-width="2.5"/>
+              <text x="272" y="84" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="16" fill="#2C2520">結果 y</text>
+              <!-- 底部耗時標籤 -->
+              <text x="155" y="154" text-anchor="middle" font-family="Noto Sans TC" font-weight="700" font-size="13.5" fill="#B85D28">⏱ 每次測試都要花好幾小時！</text>
+            </svg>
+            <div class="svg-caption">▲ 黑盒函數</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 區塊 3：經典應用場景 + 超參數調校 SVG 圖 -->
+    <div class="card-wrap">
+      <div class="folder-tab apricot">✦ 經典應用場景</div>
+      <div class="card">
+        <div class="app-grid">
+          <!-- 內嵌 SVG：機器學習超參數調校圖 -->
+          <div class="svg-box">
+            <svg width="305" height="172" viewBox="0 0 310 198">
+              <!-- 調參控制面板外框 -->
+              <rect x="14" y="8" width="282" height="114" rx="14" fill="#FFFDF9" stroke="#2C2520" stroke-width="2.5"/>
+              <!-- 滑桿 1: Learning Rate -->
+              <text x="28" y="36" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">Learning Rate</text>
+              <line x1="145" y1="31" x2="276" y2="31" stroke="#E6EFE7" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="195" cy="31" r="9" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <!-- 滑桿 2: Layer Depth -->
+              <text x="28" y="70" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">Layer Depth</text>
+              <line x1="145" y1="65" x2="276" y2="65" stroke="#FBECE1" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="242" cy="65" r="9" fill="#D4824A" stroke="#2C2520" stroke-width="2.5"/>
+              <!-- 滑桿 3: Batch Size -->
+              <text x="28" y="104" font-family="M PLUS Rounded 1c" font-weight="800" font-size="14" fill="#2C2520">Batch Size</text>
+              <line x1="145" y1="99" x2="276" y2="99" stroke="#F3DFB6" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="172" cy="99" r="9" fill="#C98A3E" stroke="#2C2520" stroke-width="2.5"/>
+              <!-- 向下箭頭 -->
+              <path d="M155,128 L155,144" stroke="#2C2520" stroke-width="3"/>
+              <polygon points="149,142 161,142 155,151" fill="#2C2520"/>
+              <!-- 模型準確率徽章 -->
+              <rect x="45" y="154" width="220" height="36" rx="18" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
+              <text x="155" y="177" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="15" fill="#2C2520">🎯 模型準確率 98.4% MAX!</text>
+            </svg>
+            <div class="svg-caption">▲ 自動尋找最佳超參數組合</div>
+          </div>
+
+          <div class="app-focus">
+            <h4>🤖 機器學習超參數調校</h4>
+            <p>在訓練深度學習或 XGBoost 模型時，自動尋找最佳學習率（Learning Rate）、網路層數與批次大小，用最少測試次數大幅省下 GPU 算力與時間。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

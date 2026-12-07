@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>為什麼選擇貝氏最佳化？三大調參法對決</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-canvas: #F5F3EE;
+    --grid-line: rgba(44, 37, 32, 0.06);
+    --card-bg: #FFFDF9;
+    --coffee: #2C2520;
+    --matcha: #5B7A5E;
+    --matcha-soft: #E6EFE7;
+    --caramel: #D4824A;
+    --caramel-soft: #FBECE1;
+    --apricot: #F3DFB6;
+    --ink: #473E38;
+    --round: "M PLUS Rounded 1c", "Noto Sans TC", sans-serif;
+    --body: "Noto Sans TC", "M PLUS Rounded 1c", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #1a1614;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: var(--body);
+    color: var(--ink);
+  }
+  /* 16:9 橫式封面畫布：嚴格鎖定 1920x1080 */
+  .canvas {
+    width: 1920px;
+    height: 1080px;
+    background-color: var(--bg-canvas);
+    background-image: 
+      linear-gradient(to right, var(--grid-line) 1.5px, transparent 1.5px),
+      linear-gradient(to bottom, var(--grid-line) 1.5px, transparent 1.5px);
+    background-size: 36px 36px;
+    padding: 36px 60px 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  /* 頂部標題與選型建議、純圖片角色橫列 */
+  .top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 28px;
+  }
+  .title-area .en-pill {
+    display: inline-block;
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 18px;
+    color: #fff;
+    background: var(--matcha);
+    padding: 5px 18px;
+    border-radius: 999px;
+    border: 3px solid var(--coffee);
+    margin-bottom: 10px;
+    letter-spacing: 0.5px;
+    box-shadow: 3px 3px 0 var(--coffee);
+  }
+  .title-area h1 {
+    font-family: var(--round);
+    font-weight: 800;
+    color: var(--coffee);
+    font-size: 54px;
+    line-height: 1.18;
+  }
+  .title-area h1 .u {
+    background: linear-gradient(transparent 56%, var(--apricot) 56%);
+    padding: 0 10px;
+    border-radius: 6px;
+  }
+  /* 右側組合：選型總結卡片 + 純圖片角色 */
+  .right-header-group {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+  .takeaway-pill {
+    background: var(--coffee);
+    color: var(--bg-canvas);
+    border-radius: 20px;
+    padding: 18px 28px;
+    border: 3.5px solid var(--coffee);
+    box-shadow: 6px 6px 0 var(--caramel);
+    max-width: 620px;
+  }
+  .takeaway-pill .tag {
+    font-family: var(--round);
+    font-size: 16.5px;
+    font-weight: 800;
+    color: var(--apricot);
+    margin-bottom: 4px;
+  }
+  .takeaway-pill p {
+    font-size: 19.5px;
+    line-height: 1.48;
+    font-weight: 500;
+  }
+  .takeaway-pill b {
+    color: #A3D9A5;
+    font-weight: 800;
+  }
+  /* 右上角純角色 PNG（無外框、無文字，與 01、02 統一） */
+  .mascot-img {
+    width: 146px;
+    height: 146px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+  }
+  /* 三欄對決卡片區 */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px;
+    align-items: stretch;
+  }
+  .method-card {
+    background: var(--card-bg);
+    border: 4px solid var(--coffee);
+    border-radius: 26px;
+    padding: 26px 28px 24px;
+    box-shadow: 8px 8px 0 var(--coffee);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  /* 貝氏最佳化專屬強調卡片 */
+  .method-card.featured {
+    background: #FFFDF7;
+    border: 4.5px solid var(--coffee);
+    box-shadow: 10px 10px 0 var(--caramel);
+    transform: translateY(-4px);
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .method-no {
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 16.5px;
+    padding: 4px 15px;
+    border-radius: 999px;
+    border: 2.5px solid var(--coffee);
+    background: var(--bg-canvas);
+    color: var(--coffee);
+  }
+  .method-card.featured .method-no {
+    background: var(--caramel);
+    color: #fff;
+  }
+  .badge-rec {
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 15.5px;
+    background: var(--apricot);
+    color: var(--coffee);
+    padding: 4px 14px;
+    border-radius: 999px;
+    border: 2.5px solid var(--coffee);
+  }
+  .method-card h2 {
+    font-family: var(--round);
+    font-weight: 800;
+    font-size: 32px;
+    color: var(--coffee);
+    margin-bottom: 2px;
+  }
+  .method-en {
+    font-family: var(--round);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--matcha);
+    margin-bottom: 14px;
+  }
+  .method-card.featured .method-en {
+    color: var(--caramel);
+  }
+  /* SVG 搜尋軌跡畫框 */
+  .svg-stage {
+    background: var(--bg-canvas);
+    border: 3px solid var(--coffee);
+    border-radius: 18px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+  .svg-stage svg {
+    width: 100%;
+    height: auto;
+    max-height: 185px;
+  }
+  .method-card.featured .svg-stage {
+    background: var(--caramel-soft);
+  }
+  .svg-cap {
+    font-family: var(--round);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--coffee);
+    margin-top: 6px;
+    text-align: center;
+  }
+  /* 優缺點與適用場景標籤 */
+  .info-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 19px;
+    line-height: 1.48;
+  }
+  .info-list li {
+    padding-left: 24px;
+    position: relative;
+  }
+  .info-list li::before {
+    content: "✦";
+    position: absolute;
+    left: 0;
+    color: var(--matcha);
+    font-weight: 800;
+  }
+  .method-card.featured .info-list li::before {
+    color: var(--caramel);
+  }
+  .info-list b { color: var(--coffee); }
+  .scene-box {
+    margin-top: 16px;
+    background: var(--matcha-soft);
+    border: 2.5px solid var(--coffee);
+    border-radius: 14px;
+    padding: 11px 15px;
+    font-size: 17.5px;
+    font-weight: 700;
+    color: var(--coffee);
+  }
+  .method-card.featured .scene-box {
+    background: var(--apricot);
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- 頂部標題 + 選型建議 + 純圖片 Bayes Bear -->
+    <div class="top-bar">
+      <div class="title-area">
+        <span class="en-pill">Hyperparameter Tuning Benchmark</span>
+        <h1>為什麼選擇<span class="u">貝氏最佳化</span>？三大調參法對決</h1>
+      </div>
+
+      <div class="right-header-group">
+        <div class="takeaway-pill">
+          <div class="tag">核心選型建議</div>
+          <p>單次訓練便宜用 Random Search；若每次訓練都要燒掉幾小時 GPU，請用 <b>貝氏最佳化</b> 把算力花在刀口上！</p>
+        </div>
+
+        <!-- 這裡換成你的第三張小熊去背 PNG（無外框、無文字） -->
+        <img class="mascot-img" src="../assets/bayes_bear_03.png" alt="Bayes Bear">
+      </div>
+    </div>
+
+    <!-- 三欄對決卡片 -->
+    <div class="cards-grid">
+      <!-- 卡片 1：網格搜尋 -->
+      <div class="method-card">
+        <div>
+          <div class="card-top">
+            <span class="method-no">METHOD 01</span>
+          </div>
+          <h2>網格搜尋</h2>
+          <div class="method-en">Grid Search</div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 380 185">
+              <circle cx="285" cy="58" r="40" fill="rgba(91, 122, 94, 0.16)" stroke="#5B7A5E" stroke-width="2" stroke-dasharray="4,4"/>
+              <text x="285" y="62" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="13" fill="#5B7A5E">最佳區</text>
+              <line x1="75" y1="30" x2="75" y2="155" stroke="#2C2520" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+              <line x1="190" y1="30" x2="190" y2="155" stroke="#2C2520" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+              <line x1="305" y1="30" x2="305" y2="155" stroke="#2C2520" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+              <line x1="55" y1="38" x2="325" y2="38" stroke="#2C2520" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+              <line x1="55" y1="92" x2="325" y2="92" stroke="#2C2520" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+              <line x1="55" y1="146" x2="325" y2="146" stroke="#2C2520" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.3"/>
+              <circle cx="75" cy="38" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="190" cy="38" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="305" cy="38" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="75" cy="92" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="190" cy="92" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="305" cy="92" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="75" cy="146" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="190" cy="146" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+              <circle cx="305" cy="146" r="8.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="3"/>
+            </svg>
+            <div class="svg-cap">▲ 死板地毯式搜索，容易錯過最佳峰</div>
+          </div>
+
+          <ul class="info-list">
+            <li><b>搜尋策略：</b>窮舉所有參數的排列組合。</li>
+            <li><b>記憶歷史：</b>否，每次獨立計算不參考結果。</li>
+            <li><b>最大缺點：</b>參數一多就陷入「維度災難」。</li>
+          </ul>
+        </div>
+        <div class="scene-box">適用：參數極少、單次計算極快的簡單模型</div>
+      </div>
+
+      <!-- 卡片 2：隨機搜尋 -->
+      <div class="method-card">
+        <div>
+          <div class="card-top">
+            <span class="method-no">METHOD 02</span>
+          </div>
+          <h2>隨機搜尋</h2>
+          <div class="method-en">Random Search</div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 380 185">
+              <circle cx="285" cy="58" r="40" fill="rgba(91, 122, 94, 0.16)" stroke="#5B7A5E" stroke-width="2" stroke-dasharray="4,4"/>
+              <text x="285" y="62" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="13" fill="#5B7A5E">最佳區</text>
+              <circle cx="56" cy="132" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="115" cy="42" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="140" cy="148" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="185" cy="84" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="85" cy="88" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="242" cy="138" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="320" cy="118" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="220" cy="36" r="8.5" fill="#5B7A5E" stroke="#2C2520" stroke-width="2.5"/>
+              <circle cx="275" cy="72" r="8.5" fill="#F3DFB6" stroke="#2C2520" stroke-width="3"/>
+            </svg>
+            <div class="svg-cap">▲ 均勻隨機撒點，覆蓋率較高但全憑運氣</div>
+          </div>
+
+          <ul class="info-list">
+            <li><b>搜尋策略：</b>在空間內均勻隨機抽樣測試。</li>
+            <li><b>記憶歷史：</b>否，找到好點也不會往周圍深挖。</li>
+            <li><b>優勢限制：</b>比網格快，但高成本任務仍嫌浪費。</li>
+          </ul>
+        </div>
+        <div class="scene-box">適用：參數較多、但單次訓練時間不長的任務</div>
+      </div>
+
+      <!-- 卡片 3：貝氏最佳化 -->
+      <div class="method-card featured">
+        <div>
+          <div class="card-top">
+            <span class="method-no">METHOD 03</span>
+            <span class="badge-rec">★ 昂貴黑盒首選</span>
+          </div>
+          <h2>貝氏最佳化</h2>
+          <div class="method-en">Bayesian Optimization</div>
+
+          <div class="svg-stage">
+            <svg viewBox="0 0 380 185">
+              <circle cx="285" cy="58" r="50" fill="rgba(212, 130, 74, 0.14)" stroke="#D4824A" stroke-width="2" stroke-dasharray="4,4"/>
+              <circle cx="285" cy="58" r="27" fill="rgba(212, 130, 74, 0.25)" stroke="#D4824A" stroke-width="2"/>
+              <path d="M68,140 Q122,122 158,95 T240,70 T285,58" fill="none" stroke="#2C2520" stroke-width="3" stroke-dasharray="6,4"/>
+              <circle cx="68" cy="140" r="10.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="2.5"/>
+              <text x="68" y="145" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="12.5" fill="#2C2520">1</text>
+
+              <circle cx="158" cy="95" r="10.5" fill="#FFFDF9" stroke="#2C2520" stroke-width="2.5"/>
+              <text x="158" y="100" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="12.5" fill="#2C2520">2</text>
+
+              <circle cx="240" cy="70" r="10.5" fill="#F3DFB6" stroke="#2C2520" stroke-width="2.5"/>
+              <text x="240" y="75" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="12.5" fill="#2C2520">3</text>
+
+              <circle cx="285" cy="58" r="13" fill="#D4824A" stroke="#2C2520" stroke-width="3"/>
+              <text x="285" y="63" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="12.5" fill="#FFFFFF">★</text>
+              <rect x="247" y="18" width="76" height="20" rx="7" fill="#2C2520"/>
+              <text x="285" y="32" text-anchor="middle" font-family="M PLUS Rounded 1c" font-weight="800" font-size="11.5" fill="#F3DFB6">BEST OPT</text>
+            </svg>
+            <div class="svg-cap">▲ 根據歷史推論地形，越找越準、快速攻頂</div>
+          </div>
+
+          <ul class="info-list">
+            <li><b>搜尋策略：</b>建立機率代理模型，動態預測最佳點。</li>
+            <li><b>記憶歷史：</b>是！每輪迭代都讓地圖更精準。</li>
+            <li><b>核心優勢：</b>極少測試次數就能逼近全域最佳解。</li>
+          </ul>
+        </div>
+        <div class="scene-box">適用：深度學習調參、A/B 測試、高成本實驗</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
